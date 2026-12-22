@@ -1,0 +1,107 @@
+{
+  "name": "Flowboard - Alertas de seguridad",
+  "nodes": [
+    {
+      "id": "6907934c-fffe-46f0-8b8d-589b22f713e0",
+      "name": "Recibir alerta",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "REEMPLAZAR_RUTA_ALERTAS",
+        "authentication": "none",
+        "responseMode": "onReceived"
+      },
+      "webhookId": "1bb7e3fe-1aec-491a-869b-8b03ee8f1769"
+    },
+    {
+      "id": "c9ac48ff-babe-4439-a9e0-cc0e863559fe",
+      "name": "Secreto correcto",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        224,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.body.secret }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "REEMPLAZAR_ALERT_SECRET"
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "9f467532-75b3-4305-a1d5-f9bdf2d5af10",
+      "name": "Enviar alerta de seguridad",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        0
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $json.body.to }}",
+        "subject": "=[Flowboard · Seguridad] {{ $json.body.kind }}",
+        "emailType": "text",
+        "message": "={{ $json.body.kind }}\n\n{{ $json.body.detail }}\n\nSi no reconoces este movimiento, entra a Flowboard > Roles de cuenta y revisa los usuarios. Este aviso es automático.",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "Flowboard Seguridad"
+        }
+      },
+      "webhookId": "fd949aa7-37ff-4724-86f3-9359f4fc96ef",
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Recibir alerta": {
+      "main": [
+        [
+          {
+            "node": "Secreto correcto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Secreto correcto": {
+      "main": [
+        [
+          {
+            "node": "Enviar alerta de seguridad",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

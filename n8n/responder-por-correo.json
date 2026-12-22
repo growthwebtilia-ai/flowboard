@@ -1,0 +1,112 @@
+{
+  "name": "Flowboard - Responder por correo",
+  "nodes": [
+    {
+      "id": "5ca906db-dc96-4291-bdf0-91bfb79e901b",
+      "name": "Respuesta por correo",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "authentication": "oAuth2",
+        "event": "messageReceived",
+        "simple": false,
+        "maxResults": 20,
+        "filters": {
+          "q": "in:inbox subject:Flowboard",
+          "readStatus": "both"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "id": "ba672152-d6d4-4f6e-8aef-efbb21a880be",
+      "name": "Extraer comentario",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const out = [];\nfor (const it of $input.all()) {\n  const j = it.json;\n  const subject = String(j.subject || '');\n  if (!/^\\s*(re|rv|res)\\s*:/i.test(subject)) continue;\n  const text = String(j.text || '');\n  const m = text.match(/Ref:\\s*FB-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i);\n  if (!m) continue;\n  const email = (j.from && j.from.value && j.from.value[0] && j.from.value[0].address) || (String(j.from && j.from.text || '').match(/[^\\s<>]+@[^\\s<>]+/) || [])[0];\n  if (!email) continue;\n  const lines = text.split(/\\r?\\n/);\n  const keep = [];\n  for (const ln of lines) {\n    if (/^\\s*>/.test(ln) || /^(El|On)\\s.+(escribi|wrote)/i.test(ln.trim()) || /^-{2,}\\s*(Mensaje|Original|Forwarded)/i.test(ln.trim()) || /^(De|From):\\s/i.test(ln.trim())) break;\n    keep.push(ln);\n  }\n  const body = keep.join('\\n').trim();\n  if (!body) continue;\n  out.push({ json: { p_secret: 'REEMPLAZAR_EMAIL_INBOUND_SECRET', p_item: m[1], p_email: email, p_body: body } });\n}\nreturn out;"
+      }
+    },
+    {
+      "id": "eae705e5-a1d0-4ff7-b9aa-17d5398b4e4e",
+      "name": "Guardar comentario en Flowboard",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        448,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://TU-PROYECTO.supabase.co/rest/v1/rpc/comment_from_email",
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "REEMPLAZAR_CLAVE_PUBLICA"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_secret: $json.p_secret, p_item: $json.p_item, p_email: $json.p_email, p_body: $json.p_body }) }}"
+      }
+    }
+  ],
+  "connections": {
+    "Respuesta por correo": {
+      "main": [
+        [
+          {
+            "node": "Extraer comentario",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extraer comentario": {
+      "main": [
+        [
+          {
+            "node": "Guardar comentario en Flowboard",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

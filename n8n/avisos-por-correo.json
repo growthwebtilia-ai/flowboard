@@ -1,0 +1,66 @@
+{
+  "name": "Flowboard - Avisos por correo",
+  "nodes": [
+    {
+      "id": "b24c4bf7-88d6-4e36-95b9-3096bcdc8a5d",
+      "name": "Recibir evento de tarea",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "REEMPLAZAR_RUTA_AVISOS",
+        "authentication": "none",
+        "responseMode": "onReceived"
+      },
+      "webhookId": "3177ffb5-5f7a-4360-ac01-8fb79f694f1b"
+    },
+    {
+      "id": "c6bb6efe-59a3-4a90-8bf1-4eac29590bc5",
+      "name": "Enviar correo de aviso",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        224,
+        0
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $json.body.to }}",
+        "subject": "=[Flowboard] {{ $json.body.type === \"assigned\" ? \"Te asignaron una tarea: \" : ($json.body.type === \"comment\" ? \"Nueva respuesta en: \" : ($json.body.type === \"due_soon\" ? \"Recordatorio de vencimiento: \" : \"Cambió el estado de: \")) }}{{ $json.body.item }}",
+        "emailType": "text",
+        "message": "={{ $json.body.type === \"assigned\" ? $json.body.actor + \" te asignó la tarea.\" : ($json.body.type === \"comment\" ? $json.body.actor + \" respondió en la tarea:\" : ($json.body.type === \"due_soon\" ? \"Recordatorio automático de Flowboard:\" : $json.body.actor + \" cambió el estado:\")) }}\n\nTablero: {{ $json.body.board }}\nTarea: {{ $json.body.item }}\n{{ $json.body.type === \"assigned\" ? \"\" : \"Detalle: \" + $json.body.detail }}\n\n— Responde a este correo y tu respuesta quedará como comentario en la tarea.\nRef: FB-{{ $json.body.item_id }}",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "Flowboard"
+        }
+      },
+      "webhookId": "7eb564ab-172a-40de-aa18-5d8dcea05ba0",
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Recibir evento de tarea": {
+      "main": [
+        [
+          {
+            "node": "Enviar correo de aviso",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

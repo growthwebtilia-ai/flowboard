@@ -1,0 +1,7 @@
+# Opciones de las funciones de servidor. Despliega con: supabase functions deploy
+[functions.admin-users]
+verify_jwt = true
+
+[functions.mcp]
+# El conector con Claude se autentica con tokens fb_ propios, no con la sesión del navegador.
+verify_jwt = false
