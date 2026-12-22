@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Plus, Search, Trash2, X } from 'lucide-react';
 import { supabase } from './supabase.js';
 import { Avatar, useApp } from './ui.jsx';
+import { askConfirm } from './dialogs.jsx';
 import './styles9.css';
 
 export const ACCT_ROLES = [
@@ -115,12 +116,11 @@ export default function AccountRolesPage({ me }) {
     notify('Invitación reenviada a ' + p.email, 'ok');
   };
   const remove = async (p) => {
-    const ok = window.confirm(
+    const ok = await askConfirm(
       `¿Eliminar a ${p.full_name || p.email} (${p.email})?\n\n` +
       '• Pierde el acceso de inmediato y no se puede deshacer.\n' +
       '• Sus tableros pasan a ser tuyos, sus tareas asignadas quedan sin responsable.\n' +
-      '• Sus comentarios y tareas creadas se conservan, pero figurarán a tu nombre.'
-    );
+      '• Sus comentarios y tareas creadas se conservan, pero figurarán a tu nombre.', { ok: 'Eliminar', danger: true });
     if (!ok) return;
     const msg = await call({ mode: 'delete', user_id: p.id });
     if (msg) return notify(msg, 'error');

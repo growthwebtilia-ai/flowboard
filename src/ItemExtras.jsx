@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Play, Plus, Square, Trash2 } from 'lucide-react';
 import { supabase } from './supabase.js';
 import { useApp } from './ui.jsx';
+import { askConfirm } from './dialogs.jsx';
 
 export const RECUR = { '': 'No se repite', daily: 'Cada día', weekly: 'Cada semana', biweekly: 'Cada 2 semanas', monthly: 'Cada mes' };
 
@@ -84,7 +85,7 @@ export function TimeTracker({ item }) {
     setMins('');
     load();
   };
-  const del = async (r) => { if (!window.confirm('¿Eliminar este registro de tiempo?')) return; const { error } = await supabase.from('time_entries').delete().eq('id', r.id); if (error) notify(error.message, 'error'); load(); };
+  const del = async (r) => { if (!(await askConfirm('¿Eliminar este registro de tiempo?', { ok: 'Eliminar', danger: true }))) return; const { error } = await supabase.from('time_entries').delete().eq('id', r.id); if (error) notify(error.message, 'error'); load(); };
 
   return (
     <div className="px-sec">

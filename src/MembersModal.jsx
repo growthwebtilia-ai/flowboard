@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { supabase } from './supabase.js';
 import { Avatar, Modal, useApp } from './ui.jsx';
+import { askConfirm } from './dialogs.jsx';
 import './styles3.css';
 
 export const ROLES = [
@@ -42,7 +43,7 @@ export default function MembersModal({ board, isAdmin, onClose }) {
     if (error) { notify(error.message, 'error'); load(); }
   };
   const remove = async (r) => {
-    if (!window.confirm(`¿Quitar a ${r.profiles?.full_name || r.profiles?.email} del tablero?`)) return;
+    if (!(await askConfirm(`¿Quitar a ${r.profiles?.full_name || r.profiles?.email} del tablero?`, { ok: 'Quitar', danger: true }))) return;
     setRows((a) => a.filter((x) => x.user_id !== r.user_id));
     const { error } = await supabase.from('board_members').delete().eq('board_id', board.id).eq('user_id', r.user_id);
     if (error) { notify(error.message, 'error'); load(); }

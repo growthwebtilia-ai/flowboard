@@ -5,6 +5,8 @@ import { Avatar, EditableText, Popover, useApp } from './ui.jsx';
 import { Cell } from './columns.jsx';
 import { ActivityList } from './Activity.jsx';
 import { Checklist, Recurrence, TimeTracker } from './ItemExtras.jsx';
+import { SeenBy, useSeen } from './Seen.jsx';
+import { askConfirm } from './dialogs.jsx';
 import './styles6.css';
 import './styles10.css';
 
@@ -54,6 +56,8 @@ export default function ItemPanel({ item, members, columns = [], onClose, api, o
   const [drag, setDrag] = useState(false);
   const ta = useRef(null);
 
+  const seen = useSeen(comments, me.id, tab === 'updates');
+
   const load = useCallback(async () => {
     const { data, error } = await supabase
       .from('item_comments')
@@ -93,7 +97,7 @@ export default function ItemPanel({ item, members, columns = [], onClose, api, o
   };
 
   const removeFile = async (f) => {
-    if (!window.confirm(`¿Eliminar "${f.name}"?`)) return;
+    if (!(await askConfirm(`¿Eliminar "${f.name}"?`, { ok: 'Eliminar', danger: true }))) return;
     await supabase.storage.from('item-files').remove([f.path]);
     const { error } = await supabase.from('item_files').delete().eq('id', f.id);
     if (error) return notify(error.message, 'error');
@@ -281,7 +285,10 @@ export default function ItemPanel({ item, members, columns = [], onClose, api, o
                   </div>
                   <p>{renderBody(c.body)}</p>
                   {c.via_email && <span className="via-email"><Mail size={12} /> Respondido desde correo electrónico</span>}
-                  <button className="c-reply" onClick={() => reply(c.profiles)}><CornerUpLeft size={13} /> Responder</button>
+                  <div className="c-foot">
+                    <button className="c-reply" onClick={() => reply(c.profiles)}><CornerUpLeft size={13} /> Responder</button>
+                    <SeenBy comment={c} list={seen[c.id]} people={members} />
+                  </div>
                 </div>
               </div>
             ))}

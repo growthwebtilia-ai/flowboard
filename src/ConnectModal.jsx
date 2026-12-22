@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Copy, Trash2 } from 'lucide-react';
 import { Modal, useApp } from './ui.jsx';
+import { askConfirm } from './dialogs.jsx';
 import { supabase, SUPABASE_URL } from './supabase.js';
 
 const BASE = `${SUPABASE_URL}/functions/v1/mcp`;
@@ -25,7 +26,7 @@ export default function ConnectModal({ onClose }) {
     load();
   };
   const revoke = async (id) => {
-    if (!window.confirm('¿Revocar este acceso? Claude dejará de poder usarlo.')) return;
+    if (!(await askConfirm('¿Revocar este acceso? Claude dejará de poder usarlo.', { ok: 'Revocar', danger: true }))) return;
     const { error } = await supabase.from('api_tokens').delete().eq('id', id);
     if (error) return notify(error.message, 'error');
     load();

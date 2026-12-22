@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AtSign, Bookmark, Building2, Check, CheckCheck, CornerUpLeft, Eye, MessageSquare, ThumbsUp, X } from 'lucide-react';
+import { AtSign, Bookmark, Building2, Check, CheckCheck, CornerUpLeft, MessageSquare, ThumbsUp, X } from 'lucide-react';
 import { supabase } from './supabase.js';
 import { Avatar, useApp } from './ui.jsx';
+import { SeenBy, loadSeen, markRead, myDevice } from './Seen.jsx';
 import './styles7.css';
 import './styles10.css';
 
@@ -26,18 +27,6 @@ function renderBody(body) {
   }
   if (last < body.length) parts.push(body.slice(last));
   return parts;
-}
-
-function Seen({ list, author }) {
-  const l = (list || []).filter((p) => p.id !== author);
-  if (!l.length) return null;
-  const names = l.map((p) => p.full_name || p.email).join(', ');
-  return (
-    <div className="fd-seen" title={'Visto por ' + names}>
-      <Eye size={13} /><span>Visto por</span>
-      <div className="fd-seenav">{l.slice(0, 5).map((p) => <Avatar key={p.id} person={p} size={18} />)}{l.length > 5 && <i>+{l.length - 5}</i>}</div>
-    </div>
-  );
 }
 
 function Reply({ t, members, loadMembers, onSent }) {
@@ -137,7 +126,7 @@ function Card({ t, mark, marks, seen, me, members, loadMembers, onSent, onOpenIt
           <p className={'fd-text' + (long && !more ? ' clamp' : '')}>{renderBody(root.body)}</p>
           {long && <button className="fd-link" onClick={() => setMore((v) => !v)}>{more ? 'Ver menos' : '… Ver más'}</button>}
           {root.via_email && <span className="via-email">Respondido desde correo electrónico</span>}
-          <Seen list={seen[root.id]} author={root.author_id} />
+          <SeenBy comment={root} list={seen[root.id]} people={members[t.item.board_id] || []} onOpen={() => loadMembers(t.item.board_id)} />
         </div>
         <button className={'fd-check' + (unread ? ' on' : '')} onClick={() => mark(t.comments.map((c) => c.id), 'read', unread)}
           title={unread ? 'Marcar como leída' : 'Marcar como no leída'} aria-label="Marcar como leída"><Check size={14} /></button>
@@ -159,7 +148,7 @@ function Card({ t, mark, marks, seen, me, members, loadMembers, onSent, onOpenIt
               <button className={marks['like:' + c.id] ? 'on' : ''} onClick={() => mark(c.id, 'like', !marks['like:' + c.id])}><ThumbsUp size={13} /></button>
               <button onClick={() => t.onReply(c.profiles)}><CornerUpLeft size={13} /> Responder</button>
             </div>
-            <Seen list={seen[c.id]} author={c.author_id} />
+            <SeenBy comment={c} list={seen[c.id]} people={members[t.item.board_id] || []} onOpen={() => loadMembers(t.item.board_id)} />
           </div>
         </div>
       ))}
@@ -194,17 +183,7 @@ export default function FeedModal({ rows, startId, onClose, onOpenItem, onRead }
     const list = (c.data || []).filter((x) => x.items && !x.items.boards?.deleted_at && !x.items.boards?.archived_at);
     setData(list);
     // quién ya leyó cada mensaje
-    const ids = list.map((x) => x.id);
-    const chunks = [];
-    for (let i = 0; i < ids.length; i += 100) chunks.push(ids.slice(i, i + 100));
-    const res = await Promise.all(chunks.map((ch) => supabase.from('comment_marks').select('comment_id,user_id').eq('kind', 'read').in('comment_id', ch)));
-    const all = res.flatMap((r) => r.data || []);
-    const uids = [...new Set(all.map((x) => x.user_id))];
-    const { data: profs } = uids.length ? await supabase.from('profiles').select('id,full_name,email').in('id', uids) : { data: [] };
-    const pm = new Map((profs || []).map((q) => [q.id, q]));
-    const sn = {};
-    all.forEach((x) => { const q = pm.get(x.user_id); if (q) (sn[x.comment_id] = sn[x.comment_id] || []).push(q); });
-    setSeen(sn);
+    setSeen(await loadSeen(list.map((x) => x.id)));
     const m = {};
     (mk.data || []).forEach((r) => { m[r.kind + ':' + r.comment_id] = 1; });
     setMarks(m);
@@ -226,7 +205,7 @@ export default function FeedModal({ rows, startId, onClose, onOpenItem, onRead }
         const n = { ...sn };
         list.forEach((id) => {
           const rest = (n[id] || []).filter((q) => q.id !== me.id);
-          n[id] = on ? [...rest, me] : rest;
+          n[id] = on ? [...rest, { ...me, device: myDevice(), at: new Date().toISOString() }] : rest;
         });
         return n;
       });
@@ -234,7 +213,8 @@ export default function FeedModal({ rows, startId, onClose, onOpenItem, onRead }
       const items = new Set((data || []).filter((c) => list.includes(c.id)).map((c) => c.item_id));
       if (on && onRead) rows.filter((r) => r.item_id && items.has(r.item_id) && !r.read_at).forEach((r) => onRead(r));
     }
-    if (on) await supabase.from('comment_marks').upsert(list.map((id) => ({ user_id: me.id, comment_id: id, kind })), { onConflict: 'user_id,comment_id,kind' });
+    if (on && kind === 'read') await markRead(me.id, list);
+    else if (on) await supabase.from('comment_marks').upsert(list.map((id) => ({ user_id: me.id, comment_id: id, kind })), { onConflict: 'user_id,comment_id,kind', ignoreDuplicates: true });
     else await supabase.from('comment_marks').delete().eq('user_id', me.id).eq('kind', kind).in('comment_id', list);
   };
 

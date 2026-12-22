@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ChevronDown, ChevronRight, MessageSquarePlus,
+  ChevronDown, ChevronRight, Copy, MessageSquarePlus,
   MessageSquareText, Plus, Trash2, UserPlus, X,
 } from 'lucide-react';
 import { supabase } from './supabase.js';
@@ -11,11 +11,12 @@ import RulesModal from './Rules.jsx';
 import { CalendarView, GanttView, ReportView } from './ViewsExtra.jsx';
 import { DocView, EMPTY_CFG, Toolbar, ViewTabs, applyCfg, cfgOf } from './views.jsx';
 import ItemPanel from './ItemPanel.jsx';
+import { askConfirm } from './dialogs.jsx';
 import KanbanView from './KanbanView.jsx';
 import EmptyBoard from './EmptyBoard.jsx';
 
-const gridOf = (cols) => `6px 34px minmax(var(--namew, 260px),1fr) ${cols.map((c) => c.width + 'px').join(' ')} 44px`;
-const minW = (cols) => `calc(var(--namew, 260px) + ${6 + 34 + cols.reduce((s, c) => s + c.width, 0) + 44}px)`;
+const gridOf = (cols) => `6px 34px minmax(var(--namew, 260px),1fr) ${cols.map((c) => c.width + 'px').join(' ')} 64px`;
+const minW = (cols) => `calc(var(--namew, 260px) + ${6 + 34 + cols.reduce((s, c) => s + c.width, 0) + 64}px)`;
 
 function ColumnHeader({ columns, api, sel, ids }) {
   const all = ids.length > 0 && ids.every((i) => sel.has(i));
@@ -42,11 +43,12 @@ function RowCells({ it, group, columns, members, counts, api, onOpen, openId, is
         </button>
       </div>
       {columns.map((c) => (
-        <div key={c.id} className={'cell ' + cellClass(c)} style={ruleStyle(c, it)}>
+        <div key={c.id} data-label={c.title} className={'cell ' + cellClass(c)} style={ruleStyle(c, it)}>
           <Cell col={c} item={it} members={members} api={api} group={group} columns={columns} />
         </div>
       ))}
-      <div className="cell center">
+      <div className="cell center acts">
+        {!isSub && <button className="icon-btn del dup" onClick={() => api.duplicateItem(it)} aria-label="Duplicar elemento" title="Duplicar"><Copy size={15} /></button>}
         <button className="icon-btn del" onClick={() => api.deleteItem(it)} aria-label="Eliminar elemento"><Trash2 size={15} /></button>
       </div>
     </div>
@@ -259,11 +261,17 @@ export default function Board({ board, me, onBoardUpdate, onBoardDelete, initial
       setItems((a) => (a.some((x) => x.id === data.id) ? a : [...a, data]));
     },
     async deleteItem(item) {
-      if (!window.confirm(`¿Eliminar "${item.name}"?`)) return;
+      if (!(await askConfirm(`¿Eliminar "${item.name}"?`, { ok: 'Eliminar', danger: true }))) return;
       setItems((a) => a.filter((x) => x.id !== item.id && x.parent_id !== item.id));
       if (openId === item.id) setOpenId(null);
       const { error } = await supabase.from('items').delete().eq('id', item.id);
       if (error) { notify(error.message, 'error'); load(); }
+    },
+    async duplicateItem(item) {
+      const { error } = await supabase.rpc('duplicate_item', { p_item: item.id });
+      if (error) return notify(error.message, 'error');
+      notify('Elemento duplicado', 'ok');
+      load();
     },
     async moveItem(item, boardId) {
       if (boardId && boardId !== board.id) {
@@ -313,7 +321,7 @@ export default function Board({ board, me, onBoardUpdate, onBoardDelete, initial
     },
     configRules(col) { setRuleCol(col); },
     async deleteColumn(col) {
-      if (!window.confirm(`¿Eliminar la columna "${col.title}"? Se pierden sus valores.`)) return;
+      if (!(await askConfirm(`¿Eliminar la columna "${col.title}"? Se pierden sus valores.`, { ok: 'Eliminar', danger: true }))) return;
       setColumns((a) => a.filter((c) => c.id !== col.id));
       const { error } = await supabase.from('board_columns').delete().eq('id', col.id);
       if (error) { notify(error.message, 'error'); load(); }
@@ -325,7 +333,7 @@ export default function Board({ board, me, onBoardUpdate, onBoardDelete, initial
     },
     async deleteGroup(group) {
       const n = items.filter((i) => i.group_id === group.id && !i.parent_id).length;
-      if (!window.confirm(`¿Eliminar el grupo "${group.name}"${n ? ` y sus ${n} elementos` : ''}?`)) return;
+      if (!(await askConfirm(`¿Eliminar el grupo "${group.name}"${n ? ` y sus ${n} elementos` : ''}?`, { ok: 'Eliminar', danger: true }))) return;
       await supabase.from('items').delete().eq('group_id', group.id);
       const { error } = await supabase.from('groups').delete().eq('id', group.id);
       if (error) notify(error.message, 'error');
@@ -348,7 +356,7 @@ export default function Board({ board, me, onBoardUpdate, onBoardDelete, initial
       if (error) notify(error.message, 'error');
     },
     async remove(v) {
-      if (!window.confirm(`¿Eliminar la vista "${v.name}"?`)) return;
+      if (!(await askConfirm(`¿Eliminar la vista "${v.name}"?`, { ok: 'Eliminar', danger: true }))) return;
       setViews((a) => a.filter((x) => x.id !== v.id));
       setActiveId(null);
       const { error } = await supabase.from('board_views').delete().eq('id', v.id);
@@ -363,11 +371,21 @@ export default function Board({ board, me, onBoardUpdate, onBoardDelete, initial
 
   const bulkDelete = async () => {
     const ids = [...selected];
-    if (!ids.length || !window.confirm(`¿Eliminar ${ids.length} elemento${ids.length > 1 ? 's' : ''}?`)) return;
+    if (!ids.length || !(await askConfirm(`¿Eliminar ${ids.length} elemento${ids.length > 1 ? 's' : ''}?`, { ok: 'Eliminar', danger: true }))) return;
     setItems((a) => a.filter((x) => !selected.has(x.id) && !selected.has(x.parent_id)));
     setSelected(new Set());
     const { error } = await supabase.from('items').delete().in('id', ids);
     if (error) { notify(error.message, 'error'); load(); }
+  };
+
+  const bulkDuplicate = async () => {
+    const ids = items.filter((i) => selected.has(i.id) && !i.parent_id).map((i) => i.id);
+    for (const id of ids) {
+      const { error } = await supabase.rpc('duplicate_item', { p_item: id });
+      if (error) { notify(error.message, 'error'); break; }
+    }
+    setSelected(new Set());
+    load();
   };
 
   const addGroup = async () => {
@@ -496,6 +514,7 @@ export default function Board({ board, me, onBoardUpdate, onBoardDelete, initial
         <div className="bulk-bar">
           <span className="bulk-n">{selected.size}</span>
           <span>{selected.size === 1 ? 'Elemento seleccionado' : 'Elementos seleccionados'}</span>
+          <button className="bulk-act" onClick={bulkDuplicate}><Copy size={16} /> Duplicar</button>
           <button className="bulk-act" onClick={bulkDelete}><Trash2 size={16} /> Eliminar</button>
           <button className="icon-btn" onClick={() => setSelected(new Set())} aria-label="Cancelar selección"><X size={16} /></button>
         </div>

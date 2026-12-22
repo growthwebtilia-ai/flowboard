@@ -1,0 +1,45 @@
+/* Ventanas propias */
+.dlg .modal-bg { z-index: 200; }
+.dlg .modal { width: min(440px, 100%); }
+.dlg-form { display: grid; gap: 12px; }
+.dlg-msg { margin: 0; white-space: pre-line; }
+.dlg-msg.muted { font-size: 12px; }
+.dlg-form input:not([type='checkbox']), .dlg-form textarea { width: 100%; box-sizing: border-box; }
+.dlg-check { display: flex; gap: 8px; align-items: flex-start; }
+.dlg-foot { display: flex; justify-content: flex-end; gap: 8px; }
+
+/* Visto por */
+.c-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.c-foot .c-reply { white-space: nowrap; flex: none; }
+.seen-btn { display: inline-flex; align-items: center; gap: 5px; border: 0; background: transparent; color: var(--muted); border-radius: 6px; padding: 4px 8px; cursor: pointer; }
+.seen-btn:hover { background: var(--hover); }
+.fd-pbody .seen-pop, .fd-rep .seen-pop { display: flex; justify-content: flex-end; }
+.seen-pop .pop-menu { z-index: 120; }
+.seen-list { max-height: min(280px, 50vh); overflow-y: auto; padding: 4px; text-align: left; }
+.seen-title { font-size: 12px; font-weight: 700; color: var(--muted); padding: 6px 8px 2px; }
+.seen-row { display: flex; align-items: center; gap: 10px; padding: 6px 8px; }
+.seen-who { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; overflow-wrap: anywhere; }
+.seen-tag { font-style: normal; font-size: 11px; border-radius: 10px; padding: 1px 7px; background: #0067ff2e; }
+.seen-dev { color: var(--muted); display: flex; }
+.seen-none { padding: 6px 8px; }
+
+.cell.acts { gap: 2px; padding: 0 2px; }
+
+/* Celular: cada tarea es una tarjeta */
+@media (max-width: 640px) {
+  .shell .table { min-width: 0 !important; }
+  .shell .table .grid.head, .shell .table .grid.summary { display: none; }
+  .shell .table .grid.row { display: flex; flex-wrap: wrap; position: relative; gap: 6px; padding: 8px 8px 8px 14px; margin-bottom: 8px; border-radius: 8px; border: 1px solid var(--line-soft); }
+  .shell .table .grid.row .bar { position: absolute; left: 0; top: 0; bottom: 0; width: 5px; border-radius: 8px 0 0 8px; }
+  .shell .table .grid.row .cell { border: 0; padding: 0; }
+  .shell .table .grid.row .cell.cb { width: 24px; flex: none; }
+  .shell .table .grid.row .cell.name { flex: 1 1 calc(100% - 40px); padding: 0; min-height: 32px; }
+  .shell .table .grid.row .cell[data-label] { flex: 1 1 calc(50% - 6px); flex-direction: column; align-items: stretch; justify-content: flex-start; min-height: 54px; }
+  .shell .table .grid.row .cell[data-label]::before { content: attr(data-label); font-size: 11px; color: var(--muted); margin-bottom: 2px; }
+  .shell .table .grid.row .cell[data-label] > * { min-height: 34px; }
+  .shell .table .grid.row .cell.acts { flex: 1 1 100%; justify-content: flex-end; }
+  .shell .table .grid.row .del, .shell .table .grid.row .chat-btn, .shell .table .grid.row .ph { opacity: 1; }
+  .shell .table .grid.add-row .cell.name { flex: 1; }
+  .shell .table .grid.row.sub { margin-left: 14px; }
+  .shell .table .grid.row.sub .cell.name { padding-left: 0; }
+}

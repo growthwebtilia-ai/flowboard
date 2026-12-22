@@ -4,6 +4,7 @@ import {
 } from 'lucide-react';
 import { supabase } from './supabase.js';
 import { Avatar, Modal, useApp } from './ui.jsx';
+import { askConfirm } from './dialogs.jsx';
 import { SupportSection } from './support.jsx';
 import './styles4.css';
 
@@ -61,7 +62,7 @@ function TrashModal({ me, boards, onChanged, onClose }) {
     onChanged();
   };
   const purge = async (b) => {
-    if (!window.confirm(`¿Eliminar "${b.name}" para siempre? No se puede deshacer.`)) return;
+    if (!(await askConfirm(`¿Eliminar "${b.name}" para siempre? No se puede deshacer.`, { ok: 'Eliminar', danger: true }))) return;
     const { error } = await supabase.from('boards').delete().eq('id', b.id);
     if (error) return notify(error.message, 'error');
     onChanged();

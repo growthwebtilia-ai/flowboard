@@ -5,6 +5,8 @@ import './styles.css';
 import './styles2.css';
 import { ErrorBoundary, installGlobalHandlers } from './support.jsx';
 import Onboarding from './Onboarding.jsx';
+import { DialogHost } from './dialogs.jsx';
+import './styles12.css';
 
 installGlobalHandlers();
 
@@ -15,6 +17,7 @@ createRoot(document.getElementById('root')).render(
     <ErrorBoundary>
       <App />
       <Onboarding />
+      <DialogHost />
     </ErrorBoundary>
   </StrictMode>,
 );

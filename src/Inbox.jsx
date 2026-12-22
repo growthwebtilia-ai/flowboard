@@ -17,6 +17,7 @@ function text(n) {
   const it = p.item ? `«${p.item}»` : 'una tarea';
   if (n.type === 'assigned') return { t: `${who} te asignó ${it}`, d: p.board };
   if (n.type === 'comment') return { t: `${who} respondió en ${it}`, d: p.detail };
+  if (n.type === 'daily_summary') return { t: p.item, d: p.detail };
   if (n.type === 'due_soon') return { t: `Recordatorio: ${it}`, d: p.detail };
   return { t: `${who} cambió el estado de ${it}`, d: p.detail };
 }
@@ -61,7 +62,12 @@ export default function Inbox({ me, onOpen }) {
     const { error } = await supabase.from('notification_events').update({ read_at: at }).eq('id', n.id);
     if (error) load();
   };
-  const go = (n) => { markRead(n); setOpen(false); setFeed(n.id); };
+  const go = (n) => {
+    markRead(n);
+    if (n.type === 'daily_summary') return;
+    setOpen(false);
+    setFeed(n.id);
+  };
 
   return (
     <div className="inbox" ref={box}>

@@ -3,6 +3,7 @@ import { supabase } from './supabase.js';
 import { Calendar, ExternalLink, Palette, Pencil, Pin, Plus, Trash2, X } from 'lucide-react';
 import { Avatar, EditableText, Modal, Popover } from './ui.jsx';
 import { PersonCell } from './cells.jsx';
+import { askText } from './dialogs.jsx';
 import { fmtDate, isOverdue } from './constants.js';
 import { CENTER_2, COLUMN_TYPES_2, Cell2, defaultSettings2 } from './columns2.jsx';
 
@@ -411,11 +412,11 @@ export function ColumnHead({ col, api }) {
       <Popover width={210} className="ch-pop" button={<span className="ch-title" title="Opciones de columna">{col.settings?.pinned && <span className="pin-ico">📌</span>}{col.title}</span>}>
         {(close) => (
           <div className="menu-list">
-            <div className="menu-item" onClick={() => { close(); const t = window.prompt('Nuevo nombre de la columna', col.title); if (t && t.trim()) api.updateColumn(col.id, { title: t.trim() }); }}><Pencil size={14} /> Cambiar nombre</div>
+            <div className="menu-item" onClick={async () => { close(); const t = await askText('Nuevo nombre de la columna', col.title); if (t && t.trim()) api.updateColumn(col.id, { title: t.trim() }); }}><Pencil size={14} /> Cambiar nombre</div>
             <div className="menu-item" onClick={() => { close(); api.pinColumn(col); }}><Pin size={14} /> {col.settings?.pinned ? 'Desanclar columna' : 'Anclar al inicio'}</div>
             {!['status', 'dropdown', 'button', 'person', 'people', 'checkbox', 'created', 'updated'].includes(col.type) && <div className="menu-item" onClick={() => { close(); api.configRules(col); }}><Palette size={14} /> Color condicional…</div>}
             {['status', 'dropdown'].includes(col.type) && <div className="menu-item" onClick={() => { close(); api.editLabels(col); }}><Pencil size={14} /> Editar etiquetas</div>}
-            {col.type === 'formula' && <div className="menu-item" onClick={() => { close(); const f = window.prompt('Fórmula. Ejemplo: {Presupuesto} * 1.18  |  SUM({A}, {B})  |  IF({Avance} >= 100, "Listo", "Pendiente")\nUsa {Nombre de columna}.', col.settings?.formula || ''); if (f !== null) api.updateColumn(col.id, { settings: { ...(col.settings || {}), formula: f.trim() } }); }}><Pencil size={14} /> Editar fórmula</div>}
+            {col.type === 'formula' && <div className="menu-item" onClick={async () => { close(); const f = await askText('Editar fórmula', col.settings?.formula || '', { multiline: true, hint: 'Usa {Nombre de columna}. Ejemplos: {Presupuesto} * 1.18 · SUM({A}, {B}) · IF({Avance} >= 100, "Listo", "Pendiente")' }); if (f !== null) api.updateColumn(col.id, { settings: { ...(col.settings || {}), formula: f.trim() } }); }}><Pencil size={14} /> Editar fórmula</div>}
             {col.type === 'button' && <div className="menu-item" onClick={() => { close(); api.configButton(col); }}><Pencil size={14} /> Configurar botón</div>}
             {canDelete && <div className="menu-item danger" onClick={() => { close(); api.deleteColumn(col); }}><Trash2 size={14} /> Eliminar columna</div>}
           </div>

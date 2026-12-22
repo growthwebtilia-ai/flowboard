@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Activity as ActivityIcon, Archive, Briefcase, Home as HomeIcon, LayoutDashboard, Menu as MenuIcon, Plug, Plus, Search, Upload, Users, Zap } from 'lucide-react';
+import { Activity as ActivityIcon, Archive, Briefcase, Copy, Home as HomeIcon, LayoutDashboard, Menu as MenuIcon, Plug, Plus, Search, Upload, Users, Zap } from 'lucide-react';
 import { supabase, ARRIVED_BY_LINK } from './supabase.js';
 import SetPassword from './SetPassword.jsx';
 import { GROUP_COLORS } from './constants.js';
@@ -16,6 +16,7 @@ import Inbox from './Inbox.jsx';
 import ActivityModal from './Activity.jsx';
 import UserMenu from './UserMenu.jsx';
 import Home, { pushRecent } from './Home.jsx';
+import { askConfirm, askOption, askText } from './dialogs.jsx';
 import './styles11.css';
 
 function readLast() {
@@ -97,7 +98,7 @@ function Main({ session }) {
   }, [role, view, acct, canManage]);
 
   const createBoard = async () => {
-    const name = window.prompt('Nombre del tablero nuevo');
+    const name = await askText('Nombre del tablero nuevo', '', { ok: 'Crear tablero' });
     if (!name || !name.trim()) return;
     const { data, error } = await supabase.from('boards').insert({ name: name.trim() }).select().single();
     if (error) return notify(error.message, 'error');
@@ -130,6 +131,16 @@ function Main({ session }) {
     notify('Tablero archivado. Lo encuentras en Archivo, en el menú de tu perfil.', 'ok');
     setSel(null);
     loadBoards();
+  };
+
+  const duplicateBoard = async (board) => {
+    const r = await askOption('Duplicar tablero', `Se creará «${board.name} (copia)» con sus grupos, columnas y vistas.`, 'Copiar también las tareas (sin responsables, para no enviar correos)', { ok: 'Duplicar' });
+    if (!r) return;
+    const { data, error } = await supabase.rpc('duplicate_board', { p_board: board.id, p_items: r.checked });
+    if (error) return notify(error.message, 'error');
+    await loadBoards();
+    setSel(data);
+    notify('Tablero duplicado', 'ok');
   };
 
   const toggleTheme = () => {
@@ -193,8 +204,9 @@ function Main({ session }) {
                 <div className="side-label">Este tablero</div>
                 <button className="nav-item" onClick={() => setMembers(true)}><Users size={16} /> Miembros y roles</button>
                 {(role === 'admin' || canManage) && <button className="nav-item" onClick={() => setAutomating(true)}><Zap size={16} /> Automatizar</button>}
+                <button className="nav-item" onClick={() => duplicateBoard(current)}><Copy size={16} /> Duplicar tablero</button>
                 <button className="nav-item" onClick={() => setActivity(true)}><ActivityIcon size={16} /> Actividad</button>
-                <button className="nav-item" onClick={() => { if (window.confirm(`¿Archivar el tablero "${current.name}"?`)) archiveBoard(current); }}><Archive size={16} /> Archivar</button>
+                <button className="nav-item" onClick={async () => { if (await askConfirm(`¿Archivar el tablero "${current.name}"?`, { ok: 'Archivar' })) archiveBoard(current); }}><Archive size={16} /> Archivar</button>
               </div>
             )}
             {canManage && (

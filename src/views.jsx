@@ -4,6 +4,7 @@ import {
 } from 'lucide-react';
 import { Avatar, Popover } from './ui.jsx';
 import { getVal } from './columns.jsx';
+import { askText } from './dialogs.jsx';
 
 export const EMPTY_CFG = { q: '', persons: [], filters: [], sort: null, hidden: [], groupBy: null };
 export const cfgOf = (v) => ({ ...EMPTY_CFG, ...(v?.config || {}) });
@@ -221,7 +222,7 @@ export function ViewTabs({ views, activeId, onSelect, onAdd, onRename, onDelete 
               <Popover width={190} className="tab-pop" button={<span className="tab-more"><MoreHorizontal size={14} /></span>}>
                 {(close) => (
                   <div className="menu-list">
-                    <div className="menu-item" onClick={() => { close(); const n = window.prompt('Nombre de la vista', v.name); if (n && n.trim()) onRename(v, n.trim()); }}>Cambiar nombre</div>
+                    <div className="menu-item" onClick={async () => { close(); const n = await askText('Nombre de la vista', v.name); if (n && n.trim()) onRename(v, n.trim()); }}>Cambiar nombre</div>
                     {views.length > 1 && <div className="menu-item danger" onClick={() => { close(); onDelete(v); }}><Trash2 size={14} /> Eliminar vista</div>}
                   </div>
                 )}
