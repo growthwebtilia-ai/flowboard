@@ -1,0 +1,47 @@
+/* Menú lateral agrupado */
+.shell .side-section { gap: 8px; margin-top: 16px; overflow-y: auto; }
+.nav-group { display: grid; gap: 2px; flex: none; }
+.nav-group.split-top { border-top: 1px solid var(--line-soft); padding-top: 8px; }
+.nav-item { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; background: transparent; border-radius: 6px; padding: 7px 10px; text-align: left; cursor: pointer; }
+.nav-item:hover { background: var(--hover); }
+.nav-item.on { background: #0067ff2e; font-weight: 600; }
+.side-head { display: flex; align-items: center; gap: 4px; margin-top: 8px; }
+.side-label { display: flex; align-items: center; gap: 8px; flex: 1; padding: 2px 10px; font-size: 12px; font-weight: 700; color: var(--muted); }
+.side-section > .search { flex: none; }
+.shell .board-list { flex: 1 1 0; min-height: 110px; grid-auto-flow: row; grid-auto-rows: max-content; grid-template-columns: minmax(0, 1fr); overflow-x: hidden; }
+.board-item { min-width: 0; }
+.nav-backdrop { display: none; }
+
+/* Campos de texto y ventanas: nunca más grandes que su contenedor */
+textarea, input, select { max-width: 100%; }
+textarea { resize: vertical; max-height: 40vh; }
+.modal { max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow-y: auto; overflow-x: hidden; overflow-wrap: anywhere; min-width: 0; border: 1px solid var(--line-soft); }
+.modal-head { gap: 12px; align-items: flex-start; }
+.modal-head .icon-btn { flex: none; min-width: 32px; min-height: 32px; }
+.panel { min-width: 0; overflow-wrap: anywhere; }
+
+@media (max-width: 900px) {
+  .shell { grid-template-rows: 58px minmax(0, 1fr); }
+  .shell .sidebar { grid-row: 1; }
+  .shell .workspace { grid-row: 2; }
+  .shell .sidebar.open { position: fixed; top: 0; bottom: 0; left: 0; width: min(320px, 86vw); max-height: none; z-index: 70; overflow: hidden; box-shadow: 8px 0 30px rgba(0, 0, 0, .35); }
+  .nav-backdrop { display: block; position: fixed; inset: 0; background: rgba(0, 0, 0, .5); z-index: 65; }
+  .nav-item, .board-item { min-height: 40px; }
+  .shell .panel-title { font-size: 17px; }
+}
+
+@media (max-width: 640px) {
+  .shell .workspace { padding: 6px; }
+  .table { --namew: 170px; }
+  .shell .ptabs { flex-wrap: wrap; }
+  .shell .board-title-row { flex-wrap: wrap; gap: 6px; }
+  .shell .board-title-row > :first-child { flex: 1 1 100%; min-width: 0; }
+  .shell .board-title-row .board-title { font-size: 20px; white-space: normal; }
+  .shell .toolbar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .shell .toolbar > * { flex: none; }
+  .shell .mw-row { grid-template-columns: 8px minmax(0, 1fr); row-gap: 6px; }
+  .shell .mw-dot { grid-row: span 2; height: 100%; }
+  .shell .mw-name { white-space: normal; }
+  .shell .mw-status { grid-column: 2; justify-self: start; }
+  .modal-bg { padding: 8px; }
+}

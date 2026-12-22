@@ -14,8 +14,8 @@ import ItemPanel from './ItemPanel.jsx';
 import KanbanView from './KanbanView.jsx';
 import EmptyBoard from './EmptyBoard.jsx';
 
-const gridOf = (cols) => `6px 34px minmax(260px,1fr) ${cols.map((c) => c.width + 'px').join(' ')} 44px`;
-const minW = (cols) => 6 + 34 + 260 + cols.reduce((s, c) => s + c.width, 0) + 44;
+const gridOf = (cols) => `6px 34px minmax(var(--namew, 260px),1fr) ${cols.map((c) => c.width + 'px').join(' ')} 44px`;
+const minW = (cols) => `calc(var(--namew, 260px) + ${6 + 34 + cols.reduce((s, c) => s + c.width, 0) + 44}px)`;
 
 function ColumnHeader({ columns, api, sel, ids }) {
   const all = ids.length > 0 && ids.every((i) => sel.has(i));

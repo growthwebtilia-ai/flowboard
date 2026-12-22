@@ -16,6 +16,7 @@ import Inbox from './Inbox.jsx';
 import ActivityModal from './Activity.jsx';
 import UserMenu from './UserMenu.jsx';
 import Home, { pushRecent } from './Home.jsx';
+import './styles11.css';
 
 function readLast() {
   try { return localStorage.getItem('mp_board'); } catch { return null; }
@@ -138,6 +139,13 @@ function Main({ session }) {
     setThemeTick((n) => n + 1);
   };
 
+  useEffect(() => {
+    if (!navOpen) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setNavOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [navOpen]);
+
   const list = visible.filter((b) => b.name.toLowerCase().includes(search.toLowerCase()));
   const ctx = useMemo(() => ({ notify, me }), [notify, me]);
 
@@ -146,7 +154,8 @@ function Main({ session }) {
   return (
     <AppCtx.Provider value={ctx}>
       <div className="shell">
-        <nav className={'sidebar' + (navOpen ? ' open' : '')} onClick={(e) => { if (e.target.closest('.add-board, .board-item')) setNavOpen(false); }}>
+        {navOpen && <div className="nav-backdrop" onClick={() => setNavOpen(false)} />}
+        <nav className={'sidebar' + (navOpen ? ' open' : '')} onClick={(e) => { if (e.target.closest('.nav-item, .board-item, .side-head .icon-btn')) setNavOpen(false); }}>
           <div className="logo-row">
             <span className="logo-mark">✓</span>
             <span className="logo-text">Flowboard</span>
@@ -154,30 +163,45 @@ function Main({ session }) {
             <Inbox me={me} onOpen={(b, i) => { setSel(b); setView('board'); setOpenReq(i); }} />
           </div>
           <div className="side-section">
-            <div className="side-title"><LayoutDashboard size={15} /> Espacio de trabajo</div>
+            <div className="nav-group">
+              <button className={'nav-item' + (view === 'home' ? ' on' : '')} onClick={() => setView('home')}><HomeIcon size={16} /> Inicio</button>
+              <button className={'nav-item' + (view === 'work' ? ' on' : '')} onClick={() => setView('work')}><Briefcase size={16} /> Mi trabajo</button>
+            </div>
+
+            <div className="side-head">
+              <span className="side-label"><LayoutDashboard size={14} /> Tableros</span>
+              {canManage && <button className="icon-btn" title="Importar tableros" aria-label="Importar tableros" onClick={() => setImporting(true)}><Upload size={16} /></button>}
+              {canManage && <button className="icon-btn" title="Agregar tablero" aria-label="Agregar tablero" onClick={createBoard}><Plus size={18} /></button>}
+            </div>
             <div className="search side-search">
               <Search size={14} />
               <input placeholder="Buscar tableros" value={search} onChange={(e) => setSearch(e.target.value)} />
             </div>
-            <button className={'btn add-board' + (view === 'home' ? ' on' : '')} onClick={() => setView('home')}><HomeIcon size={16} /> Inicio</button>
-            <button className={'btn add-board' + (view === 'work' ? ' on' : '')} onClick={() => setView('work')}><Briefcase size={16} /> Mi trabajo</button>
-            {canManage && <button className="btn add-board" onClick={createBoard}><Plus size={16} /> Agregar tablero</button>}
-            {canManage && <button className="btn add-board" onClick={() => setImporting(true)}><Upload size={16} /> Importar tableros</button>}
-            {canManage && <button className="btn add-board" onClick={() => setConnecting(true)}><Plug size={16} /> Conectar con Claude</button>}
-            {canManage && current && (role === 'admin' || acct === 'admin' || acct === 'supervisor') && <button className="btn add-board" onClick={() => setAutomating(true)}><Zap size={16} /> Automatizar tablero</button>}
-            {canManage && current && <button className="btn add-board" onClick={() => setActivity(true)}><ActivityIcon size={16} /> Actividad del tablero</button>}
-            {canManage && current && <button className="btn add-board" onClick={() => setMembers(true)}><Users size={16} /> Miembros y roles</button>}
-            {canManage && current && <button className="btn add-board" onClick={() => archiveBoard(current)}><Archive size={16} /> Archivar tablero</button>}
-            {current && view === 'board' && role === 'viewer' && <span className="ro-tag">Solo lectura en este tablero</span>}
             <div className="board-list">
               {list.map((b) => (
-                <button key={b.id} className={'board-item' + (view === 'board' && current?.id === b.id ? ' active' : '')} onClick={() => { setSel(b.id); setView('board'); setOpenReq(null); }}>
+                <button key={b.id} title={b.name} className={'board-item' + (view === 'board' && current?.id === b.id ? ' active' : '')} onClick={() => { setSel(b.id); setView('board'); setOpenReq(null); }}>
                   <span className="bi-dot" />
                   <span className="bi-name">{b.name}</span>
                 </button>
               ))}
               {list.length === 0 && <div className="muted pad">Sin tableros</div>}
             </div>
+
+            {current && view === 'board' && role === 'viewer' && <span className="ro-tag">Solo lectura en este tablero</span>}
+            {canManage && current && view === 'board' && (
+              <div className="nav-group split-top">
+                <div className="side-label">Este tablero</div>
+                <button className="nav-item" onClick={() => setMembers(true)}><Users size={16} /> Miembros y roles</button>
+                {(role === 'admin' || canManage) && <button className="nav-item" onClick={() => setAutomating(true)}><Zap size={16} /> Automatizar</button>}
+                <button className="nav-item" onClick={() => setActivity(true)}><ActivityIcon size={16} /> Actividad</button>
+                <button className="nav-item" onClick={() => { if (window.confirm(`¿Archivar el tablero "${current.name}"?`)) archiveBoard(current); }}><Archive size={16} /> Archivar</button>
+              </div>
+            )}
+            {canManage && (
+              <div className="nav-group split-top">
+                <button className="nav-item" onClick={() => setConnecting(true)}><Plug size={16} /> Conectar con Claude</button>
+              </div>
+            )}
           </div>
           <div className="side-foot">
             <UserMenu
