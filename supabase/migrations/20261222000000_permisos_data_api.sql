@@ -7,3 +7,5 @@ grant usage, select on all sequences in schema public to authenticated, service_
 -- Tablas internas: cerradas para los usuarios
 revoke all on public.app_settings, public.notification_events from authenticated;
 revoke insert, update, delete on public.security_alerts from authenticated;
+
+grant select, update on public.notification_events to authenticated;
